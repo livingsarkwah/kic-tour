@@ -17,7 +17,7 @@
   const FLOORS = { g: 'Ground', u: 'Upper', b: 'Basement' };
 
   // ---------- loading with real progress ----------
-  let got = 0; const TOTAL = 6067429, go = $('go');
+  let got = 0; const TOTAL = 6657103, go = $('go');
   const grab = async (u, kind) => { const r = await fetch(u); if (!r.ok) throw new Error(u); const rd = r.body && r.body.getReader ? r.body.getReader() : null; let buf; if (rd) { const ch = []; for (; ;) { const { done, value } = await rd.read(); if (done) break; ch.push(value); got += value.length; go.textContent = `Loading ${Math.min(99, Math.round(got / TOTAL * 100))}%`; } buf = await new Blob(ch).arrayBuffer(); } else buf = await r.arrayBuffer(); return kind === 'json' ? JSON.parse(new TextDecoder().decode(buf)) : buf; };
   const tex = async (n, o = {}) => { const b = await grab(o.path || `tex/${n}.webp`); const url = URL.createObjectURL(new Blob([b], { type: 'image/webp' })); const im = new Image(); im.src = url; await im.decode(); const t = new T.Texture(im); t.colorSpace = o.data ? T.NoColorSpace : T.SRGBColorSpace; t.wrapS = t.wrapT = o.clamp ? T.ClampToEdgeWrapping : o.mirror ? T.MirroredRepeatWrapping : T.RepeatWrapping; t.anisotropy = o.data ? 1 : 8; if (o.data) { t.generateMipmaps = false; t.minFilter = T.LinearFilter; } t.flipY = o.flipY ?? true; t.needsUpdate = true; return t; };
 
@@ -42,7 +42,7 @@
   async function load() {
     const [meta, bin] = await Promise.all([grab('scene.json', 'json'), grab('geometry.json', 'json').then(j => { const parts = j.data.map(atob), n = parts.reduce((a, p) => a + p.length, 0), u = new Uint8Array(n); let o = 0; for (const p of parts) for (let i = 0; i < p.length; i++)u[o++] = p.charCodeAt(i); return u.buffer; })]); M = meta; sunV.fromArray(meta.sun);
     const names = [...new Set(meta.meshes.map(m => m.tex).filter(Boolean))], mir = {}; meta.meshes.forEach(m => { if (m.mirror) mir[m.tex] = 1; });
-    const TX = {}; const jobs = names.map(async n => { TX[n] = await tex(n, { mirror: mir[n] }); }); let sky, light, tree, shrub, pA, pB, mask;
+    const TX = {}; const jobs = names.map(async n => { TX[n] = await tex(n, { mirror: mir[n], clamp: n === 'mspan' || n === 'mlamb' }); }); let sky, light, tree, shrub, pA, pB, mask;
     jobs.push((async () => { sky = await tex('sky', { clamp: 1 }); sky.wrapS = T.RepeatWrapping; sky.generateMipmaps = false; sky.minFilter = T.LinearFilter; })(), (async () => { light = await tex('', { path: 'light.webp', data: 1, clamp: 1, flipY: false }); })(), (async () => { tree = await tex('tree', { clamp: 1 }); })(), (async () => { shrub = await tex('shrub', { clamp: 1 }); })(), (async () => { pA = await tex('panoA', { clamp: 1 }); })(), (async () => { pB = await tex('panoB', { clamp: 1 }); })(), (async () => { mask = await tex('', { path: 'gmask.png', data: 1, clamp: 1, flipY: false }); })());
     await Promise.all(jobs);
     // sky dome
@@ -84,7 +84,7 @@
       }`;
     for (const m of meta.meshes) {
       const g = new T.BufferGeometry(), F = (k, C, n, norm) => new T.BufferAttribute(new C(bin, m[k][0], m[k][1]), n, norm); g.setAttribute('position', F('p', Float32Array, 3)); g.setAttribute('normal', F('nr', Int8Array, 4, true)); g.setAttribute('uv', F('uv', Float32Array, 2)); g.setAttribute('l', F('l', Uint16Array, 2, true)); g.setIndex(F('i', Uint32Array, 1));
-      const d = {}; if (m.tex) d.TEX = 1; if (m.n === 'grass' || m.n === 'hedge') d.GRASS = 1; if (m.n === 'paving') d.PAVE = 1; if (/^w(arch|rect|trans|grille)$/.test(m.n) || m.n === 'glass') d.GLASS = 1; if (m.n === 'mspan') d.CUT = 1; if (m.em) d.EMIT = m.em < 1 ? '1.25' : '1.7'; if (m.n === 'glass') d.LIT = 1;
+      const d = {}; if (m.tex) d.TEX = 1; if (m.n === 'grass' || m.n === 'hedge') d.GRASS = 1; if (m.n === 'paving') d.PAVE = 1; if (/^w(arch|rect|trans|grille)$/.test(m.n) || m.n === 'glass') d.GLASS = 1; if (m.n === 'mspan' || m.n === 'mlamb') d.CUT = 1; if (m.em) d.EMIT = m.em < 1 ? '1.25' : '1.7'; if (m.n === 'glass') d.LIT = 1;
       const tr = m.n === 'glass', c = new T.Color().setRGB(...m.col, T.SRGBColorSpace);
       const mat = new T.ShaderMaterial({ defines: d, uniforms: { map: { value: TX[m.tex] || null }, lm: { value: light }, sky: { value: sky }, col: { value: new T.Vector3(c.r, c.g, c.b) }, gloss: { value: m.gloss }, em: { value: m.em }, al: { value: tr ? m.alpha : 1 } }, vertexShader: VS, fragmentShader: FS, transparent: tr, depthWrite: !tr, side: tr ? T.DoubleSide : T.FrontSide });
       const o = new T.Mesh(g, mat); o.frustumCulled = false; if (tr) o.renderOrder = 5; S.add(o);

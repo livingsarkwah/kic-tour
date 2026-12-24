@@ -5,7 +5,7 @@ W='#';WHITE=(.90,.885,.85);PINK=(.795,.65,.575);CREAM=(.915,.885,.82)
 mat('white','stucco',WHITE,(3,3));mat('pink','stucco',PINK,(3,3));mat('cream','stucco',CREAM,(3,3));mat('ceil','stucco',(.93,.93,.92),(4,4));mat('beamp','stucco',(.80,.665,.56),(3,3));mat('lampw',None,(1,.95,.85),em=9);MATS['lampw']['bem']=48;mat('mirror',None,(.66,.70,.68),gloss=.5);mat('pillar','stucco',(.76,.665,.545),(3,3));mat('d_arch','d_arch',(1,1,1),gloss=.18)
 mat('jali','jali',size=(1.2,4.8),mirror=1);mat('lattice','lattice',size=(1.05,6.3),mirror=1);mat('brick','brick',size=(2.35,5.2),mirror=1);mat('vbrick','vbrick',size=(2.0,6.2),mirror=1);mat('stone','stone',size=(15,1.1),mirror=1)
 for n in('medal','sign','orn','board','bfrieze','column','mcol','mband','mtop','hfrieze','doorb','doord','ac'):mat(n,n)
-mat('mspan','mspan',alpha=1)
+mat('mspan','mspan',alpha=1);mat('mlamb','mlamb',alpha=1,gloss=.12);mat('mwood','mwood',(1,1,1),(1.6,1.6),gloss=.22,mirror=1);mat('mwoodd','mwood',(.74,.74,.74),(1.6,1.6),gloss=.22,mirror=1);mat('bakelt',None,em=.9);mat('bakelt2',None,em=.8);mat('mcrest','mcrest',gloss=.18);mat('mclock','mclock');mat('fsubh','fsubh');mat('rugL','rugL');mat('rugS','rugS')
 for n in('warch','wrect','wtrans','wgrille'):mat(n,n,gloss=.55,alb=(.06,.06,.07))
 for n in('warch_in','wrect_in','wtrans_in'):mat(n,n,em=.9,alb=(.3,.3,.3))
 mat('glass',None,(.55,.62,.62),alpha=.16,gloss=.8,noocc=1);mat('dark',None,(.055,.045,.045),gloss=.15);mat('frame',None,(.09,.065,.06),gloss=.1)
@@ -387,9 +387,26 @@ cyl((dc[0],8.0,dc[1]),3.45,.55,'beamp',n=36);lathe((dc[0],8.5,dc[1]),[(3.35*math
 def white_bays(f,L,bays,zone='out'):
     for c,w,hs in bays:
         a=[(c-w/2,-3.3),(c+w/2,-3.3)]+[(c+w/2*math.cos(t),5.7+w/2*1.0*math.sin(t)) for t in np.linspace(0,math.pi,17)];overlay(f,a,hs,'white',.035)
+from shapely.geometry import LineString,box as sbox
+def openwin(f,o):
+    s0,s1,y0,y1,kd=o[:5];P=Polygon(outline(o[:5],20));I=P.buffer(-.055,join_style=2);c=(s0+s1)/2;w=.028;yc=y1-(s1-s0)/2
+    bars=[LineString([(c,y0),(c,y1 if kd=='rect' else yc)]).buffer(w)]
+    if kd=='arch':
+        bars+=[LineString([(s0,yc),(s1,yc)]).buffer(w+.01)]+[LineString([(c,yc),(c+3*math.cos(a),yc+3*math.sin(a))]).buffer(w) for a in(math.radians(55),math.radians(125))]
+    for b in bars:I=I.difference(b)
+    hs=[[(p[0],p[1]) for p in g.exterior.coords[:-1]] for g in ([I] if I.geom_type=='Polygon' else I.geoms) if g.area>.01];z0=Z['zone'];E_=outline(o[:5],20)
+    for off,zn,rv in((-.10,o[8],0),(-.145,o[7],1)):
+        Z['zone']=zn;q=[wp(f,*p,off) for p in(E_[::-1] if rv else E_)];poly(q,'frame',holes=[[wp(f,*p,off) for p in h] for h in hs])
+    for h in hs:
+        for a,b in zip(h,h[1:]+h[:1]):
+            Pq=[wp(f,*a,-.10),wp(f,*b,-.10),wp(f,*b,-.145),wp(f,*a,-.145)];poly(Pq,'frame',nolm=True);poly(Pq[::-1],'frame',nolm=True)
+        ho=h if Polygon(h).exterior.is_ccw else h[::-1];poly([wp(f,*p,-.122) for p in ho],'glass',nolm=True)
+    poly([wp(f,*p,-.16) for p in E_[::-1]],'bakelt',nolm=True)   # stands in for daylight during the bake only
+    Z['zone']=z0
 def add_win(f,ops):
     for o in ops:
         if len(o)<7:continue
+        if len(o)>8 and o[8]=='arc':openwin(f,o);continue
         k=o[6];window(f,o[:5],k,{'warch':'warch_in','wrect':'wrect_in','wtrans':'wtrans_in','wgrille':'wrect_in'}[k],zi=o[7] if len(o)>7 else 'in',zo=o[8] if len(o)>8 else None)
 # qibla wall
 qw=[]
@@ -397,9 +414,8 @@ for c in(3.0,15.0):
     qw+=[(c-.95,c+.95,4.75,6.75,'arch',0,'warch'),(c-.95,c+.95,2.75,3.2,'rect',0,'wtrans'),(c-.95,c+.95,.95,2.45,'rect',0,'wrect')]
 qb=[]
 for c in(2.05,3.95,14.05,15.95):qb.append((c-.58,c+.58,-2.6,-.7,'rect',0,'wgrille','base'))
-for c in(6.95,11.05):qb.append((c-.25,c+.25,-2.6,-.7,'rect',0,'wgrille','base'))
-niche=[(9-1.35,9+1.35,0,5.4,'rect')]
-qf=wall((9,0),(-9,0),-3.9,-.3,.25,qb,mo='pink',mi='white',zo='out',zi='base');wall((9,0),(-9,0),-.3,8.95,.25,qw+[(7.65,10.35,.0,5.4,'rect',0)],mo='pink',mi='cream',zo='out',zi='in',zr='in')
+for c in(6.75,11.25):qb.append((c-.2,c+.2,-2.6,-.7,'rect',0,'wgrille','base'))
+qf=wall((9,0),(-9,0),-3.9,-.3,.25,qb,mo='pink',mi='white',zo='out',zi='base');wall((9,0),(-9,0),-.3,8.95,.25,qw+[(7.4,10.6,.0,6.2,'rect',0)],mo='pink',mi='cream',zo='out',zi='in',zr='in')
 add_win(qf,qw+qb);white_bays(qf,18,[(3,3.3,qw+qb),(15,3.3,qw+qb)])
 dec(qf,.5,17.5,7.75,8.7,'white',.03,fit=False)
 # mihrab bay: lattice pilasters, canopy, brick drum
@@ -411,30 +427,80 @@ lf2=frame((3.65,0),(3.65,-1.65));dec(lf2,.25,1.55,-3.4,6.9,'lattice',.02,fit=Fal
 box((0,7.0,-1.05),(7.6,.55,2.3),'white');
 for k in range(12):box((-3.5+k*.636,6.88,-1.35),(.08,.13,1.8),'white')
 A=lambda u,r:(r*math.cos(math.pi*u),-1.55-r*math.sin(math.pi*u))
-patch(lambda u,v:(A(u,1.7)[0],-3.9+4.05*v,A(u,1.7)[1]),24,1,'pink');patch(lambda u,v:(A(u,1.73)[0],.15+6.5*v,A(u,1.73)[1]),28,1,'vbrick')
-for X in(1.7,-1.7):quad(*( [(X,-3.9,0),(X,-3.9,-1.55),(X,6.65,-1.55),(X,6.65,0)] if X>0 else [(X,-3.9,-1.55),(X,-3.9,0),(X,6.65,0),(X,6.65,-1.55)]),'pink')
-hpoly([(1.73,0),(1.73,-1.55)]+[A(u,1.73) for u in np.linspace(0,1,15)]+[(-1.73,-1.55),(-1.73,0)],6.65,'beamp')
-NAV+= [(1.75,0,1.75,-1.6,-4,6),(1.75,-1.6,.9,-3.1,-4,6),(.9,-3.1,-.9,-3.1,-4,6),(-.9,-3.1,-1.75,-1.6,-4,6),(-1.75,-1.6,-1.75,0,-4,6)]
-# niche inside
+patch(lambda u,v:(A(u,2.0)[0],-3.9+4.05*v,A(u,2.0)[1]),24,1,'pink');patch(lambda u,v:(A(u,2.03)[0],.15+6.5*v,A(u,2.03)[1]),28,1,'vbrick')
+for X in(2.0,-2.0):quad(*( [(X,-3.9,0),(X,-3.9,-1.55),(X,6.65,-1.55),(X,6.65,0)] if X>0 else [(X,-3.9,-1.55),(X,-3.9,0),(X,6.65,0),(X,6.65,-1.55)]),'pink')
+hpoly([(2.03,0),(2.03,-1.55)]+[A(u,2.03) for u in np.linspace(0,1,15)]+[(-2.03,-1.55),(-2.03,0)],6.65,'beamp')
+_dr=[(2.05,0),(2.05,-1.55)]+[A(u,2.05) for u in np.linspace(0,1,9)[1:-1]]+[(-2.05,-1.55),(-2.05,0)]
+NAV+=[(*a,*b,-4,6) for a,b in zip(_dr,_dr[1:])]
+# niche inside: measured against the straight-on still (2028, 6 s)
 Z['zone']='in'
-patch(lambda u,v:(1.35*math.cos(math.pi*(1-u)),5.4*v,-1.35*math.sin(math.pi*u)*1.0),24,1,'cream');hpoly([(-1.35,.1),(1.35,.1)]+[(1.36*math.cos(math.pi*u),-1.36*math.sin(math.pi*u)) for u in np.linspace(0,1,15)],.02,'tile');hpoly([(-1.35,0),(1.35,0)]+[(1.35*math.cos(math.pi*u),-1.35*math.sin(math.pi*u)) for u in np.linspace(0,1,15)],5.4,'cream',up=False)
-NAV.append((-1.35,.1,1.35,.1,-1,5))
+NW,ND,NH=1.6,1.95,6.2
+E=lambda t,k=1:(-NW*k*math.cos(math.pi*t),-ND*k*math.sin(math.pi*t))   # t 0..1 from left to right round the back
+patch(lambda u,v:(E(u)[0],NH*v,E(u)[1]),32,1,'cream');patch(lambda u,v:(E(u,.988)[0],.2*v,E(u,.988)[1]),32,1,'tile')
+nf=[(-NW,.25),(NW,.25)]+[E(1-u,1.01) for u in np.linspace(0,1,21)]
+hpoly(nf,.02,'tile');hpoly(nf,NH,'cream',up=False)
+hpoly([(-3.9,.24),(3.9,.24),(3.9,.98),(-3.9,.98)],.021,'tile')
+NAV.append((-1.6,.12,1.6,.12,-1,5))
 qi=frame((-9,.25),(9,.25))   # interior face looking toward -z : viewer inside, right = +x
-dec(qi,9-1.42,9+1.42,3.55,5.45,'mspan',.03)
-patch(lambda u,v:(1.33*math.cos(math.pi*(.93-.86*u)),2.75+.55*v,-1.33*math.sin(math.pi*(.07+.86*u))),24,1,'mband',uv=(1,1))
-for a,b,fl in((6.87,7.39,0),(10.61,11.13,0)):dec(qi,a,b,.12,6.2,'mcol',.03)
-box((0,1.75,-1.30),(.42,.36,.03),'dark');box((0,1.79,-1.28),(.34,.28,.02),'paper');dec(qi,6.87,11.13,6.2,6.62,'mtop',.031);overlay(qi,[(7.39,.12),(10.61,.12),(10.61,6.2),(7.39,6.2)],[(7.65,10.35,0,5.4,'rect')],'white',.06)
-for a,b in((1.6,4.4),(13.6,16.4),):dec(qi,a,b,3.35,4.0,'hfrieze',.05)
-for a in(4.9,6.2,11.4,12.7):box((-9+a+.2,0,.37),(.4,7.55,.24),'cream')
-dec(qi,8.75,9.25,1.75,2.2,'blk',.0,fit=False) if 0 else None
-# minbar (right of the mihrab, looking at it)
-mx=2.15;box((mx,0,1.0),(1.15,.22,1.7),'mahog',nav=True);box((mx,.22,.72),(1.0,.95,.95),'mahog');box((mx,1.17,.42),(1.0,1.0,.06),'mahog')
-for i in range(3):box((mx-.0,.22,1.3+.2*(2-i)-.1),(.95,.24*(i+1),.2),'mahog')
-for a,b in((-.45,.32),(.45,.32),(-.45,1.12),(.45,1.12)):box((mx+a,1.17,b),(.07,1.55,.07),'mahog')
-box((mx,2.72,.72),(1.1,.22,1.0),'mahog');box((mx,2.94,.72),(.8,.14,.7),'mahog');box((mx,1.17,1.12),(.9,.32,.05),'mahog')
-for k in range(5):cyl((mx-.5,.45,1.25+k*.13),.03,.55,'mahog',n=6);cyl((mx+.5,.45,1.25+k*.13),.03,.55,'mahog',n=6)
-box((mx-.5,1.0,1.5),(.08,.06,.75),'mahog');box((mx+.5,1.0,1.5),(.08,.06,.75),'mahog')
-hpoly([(-.8,.35),(.6,.35),(.6,1.15),(-.8,1.15)],.012,'matC');hpoly([(-.7,.42),(.5,.42),(.5,1.08),(-.7,1.08)],.016,'paper') if 0 else None
+poly([wp(qi,9-1.62,4.15,.03),wp(qi,9+1.62,4.15,.03),wp(qi,9+1.62,6.22,.03),wp(qi,9-1.62,6.22,.03)],'mspan',fit=(0,.008,1,.992))
+for sg in(-1,1):q=[(sg*1.594,0,.25),(sg*1.594,0,0),(sg*1.594,NH,0),(sg*1.594,NH,.25)];poly(q if sg<0 else q[::-1],'cream')
+hpoly([(-.9,-1.3),(.9,-1.3),(.9,-.3),(-.9,-.3)],NH-.02,'bakelt2',up=False,nolm=True)
+patch(lambda u,v:(E(.045+.91*u,.985)[0],3.02+.66*v,E(.045+.91*u,.985)[1]),32,1,'mband',uv=(1,1))
+for a in(6.5,10.92):dec(qi,a,a+.58,.14,6.72,'mcol',.06)
+dec(qi,6.5,11.5,6.72,7.18,'mtop',.061);overlay(qi,[(7.08,.0),(10.92,.0),(10.92,6.72),(7.08,6.72)],[(7.4,10.6,-.1,6.2,'rect')],'white',.055)
+box((0,2.2,-ND+.06),(.56,.46,.05),'dark');quad((-.28,2.2,-ND+.09),(.28,2.2,-ND+.09),(.28,2.66,-ND+.09),(-.28,2.66,-ND+.09),'mclock',fit=(0,0,1,1))
+for sg in(-1,1):
+    box((sg*2.71,0,.31),(.4,7.55,.12),'cream');box((sg*2.71,0,.32),(.42,.2,.13),'tile')
+    box((sg*4.12,0,.6),(.44,7.55,.72),'cream',nav=True);box((sg*4.12,0,.61),(.46,.2,.73),'tile')
+quad((-3.89,3.2,.92),(-3.89,3.2,.28),(-3.89,3.76,.28),(-3.89,3.76,.92),'fsubh',fit=(0,0,1,1)) if 0 else quad((-3.885,3.2,.93),(-3.885,3.2,.27),(-3.885,3.76,.27),(-3.885,3.76,.93),'fsubh',fit=(0,0,1,1))
+for a,b in((1.65,4.3),(13.7,16.35)):dec(qi,a,b,3.35,3.98,'hfrieze',.05)
+box((-3.35,.02,.5),(.42,.8,.36),'blk')   # speaker beside the mihrab
+# the imam's mats lie in the curve of the mihrab
+hpoly([(-1.3,-1.12),(.98,-1.12),(.98,.62),(-1.3,.62)],.034,'rugL',fit=(0,0,1,1));hpoly([(-.5,-.62),(.42,-.62),(.42,.0),(-.5,.0)],.042,'rugS',fit=(0,0,1,1))
+# minbar: stairs climb from the mihrab side into a panelled box with a carved canopy
+xa,xb,xc,zb,zf=1.0,1.8,2.88,.4,1.2;W_='mwood';PF=.78
+box(((xa+xc)/2,.02,zf-.03),(xc-xa,.36,.06),W_);box(((xa+xc)/2,.02,zb+.03),(xc-xa,.36,.06),W_)
+for i,h in enumerate((.2,.4,.59)):w=(xb-xa)/3;box((xa+w*(i+.5),.02,(zb+zf)/2),(w,h-.02,zf-zb-.12),W_)
+box(((xb+xc)/2,.02,(zb+zf)/2),(xc-xb,PF-.02,zf-zb-.1),W_)
+def slab(p,q,h0,h1,th=.05):   # box side between two points
+    a,b=np.array(p,float),np.array(q,float);d=b-a;L=math.hypot(*d);n=(-d[1]/L*th,d[0]/L*th);P0=[p,q,(q[0]-n[0],q[1]-n[1]),(p[0]-n[0],p[1]-n[1])]
+    c=((p[0]+q[0])/2-n[0]/2,(p[1]+q[1])/2-n[1]/2);box((c[0],h0,c[1]),(L,h1-h0,th),W_,rot=-math.atan2(d[1],d[0]))
+slab((xb,zf),(xc,zf),.38,1.5);slab((xc,zf),(xc,zb),.02,1.5);slab((xc,zb),(xb,zb),.38,1.5)
+def moulding(a,b,y0,y1,o):   # raised frame round a panel
+    f=frame(a,b);L=math.hypot(b[0]-a[0],b[1]-a[1])
+    for s0,s1,u0,u1 in((.03,.12,y0,y1),(L-.12,L-.03,y0,y1),(.12,L-.12,y0,y0+.09),(.12,L-.12,y1-.09,y1)):
+        p,q=wp(f,(s0+s1)/2,0,o/2)[::2],0;box((p[0],u0,p[1]),(s1-s0,u1-u0,o),'mwoodd',rot=-math.atan2(b[1]-a[1],b[0]-a[0]))
+moulding((xb,zf),(xc,zf),.4,1.48,.035);moulding((xc,zf),(xc,zb),.4,1.48,.03)
+for x in(xb+.04,xc-.04):
+    for z in(zf-.04,zb+.04):box((x,1.5,z),(.075,1.42,.075),W_)
+box(((xb+xc)/2,2.78,(zb+zf)/2),(xc-xb+.1,.17,zf-zb+.1),W_)
+def carved(a,b,o):
+    f=frame(a,b);L=math.hypot(b[0]-a[0],b[1]-a[1]);T=[(0,2.95),(L,2.95)]+[(L*(1-t),3.05+.22*math.sin(math.pi*t)**.8+.05*math.exp(-((t-.5)/.13)**2)) for t in np.linspace(0,1,19)]
+    poly([wp(f,*p,o) for p in T],'mcrest',fit=(0,0,1,1));poly([wp(f,*p,o-.05) for p in T[::-1]],W_)
+    g=frame(b,a)
+    for F_,O_ in((f,o-.03),(g,-(o-.05))):poly([wp(F_,.07,2.34,O_),wp(F_,L-.07,2.34,O_),wp(F_,L-.07,2.79,O_),wp(F_,.07,2.79,O_)],'mlamb',fit=(0,.01,1,.99))
+carved((xb-.05,zf+.05),(xc+.05,zf+.05),0);carved((xc+.05,zf+.05),(xc+.05,zb-.05),0);carved((xb-.05,zb-.05),(xb-.05,zf+.05),0)
+# sloping book rest on the front edge
+f=frame((xb-.06,0),(xc-.12,0));L=xc-xb-.06;bk=[(1.62,zf-.32),(1.53,zf+.1)]
+for dy,fl in((0,0),(-.045,1)):
+    q=[(xb-.06,bk[1][0]+dy,bk[1][1]),(xc-.12,bk[1][0]+dy,bk[1][1]),(xc-.12,bk[0][0]+dy,bk[0][1]),(xb-.06,bk[0][0]+dy,bk[0][1])];poly(q if not fl else q[::-1],W_)
+quad((xb-.06,1.485,zf+.1),(xc-.12,1.485,zf+.1),(xc-.12,1.555,zf+.1),(xb-.06,1.555,zf+.1),W_)
+for x in(xb-.06,xc-.12):q=[(x,1.485,zf+.1),(x,1.575,zf-.32),(x,1.62,zf-.32),(x,1.53,zf+.1)];poly(q,W_);poly(q[::-1],W_)
+# turned balusters and sloping hand rails
+BP=[(.036,0),(.036,.2),(.018,.23),(.03,.27),(.018,.31),(.032,.42),(.026,.6),(.017,.7),(.03,.74),(.018,.78),(.034,.82),(.034,1)]
+for z in(zf-.04,zb+.04):
+    ry=lambda x:1.08+(x-xa)*.42
+    for i in range(5):
+        x=xa+.05+i*(xb-xa-.06)/4.6;y0=.38;h=ry(x)-y0-.03;lathe((x,y0,z),[(a*(1.35 if i==0 else 1),b*h) for a,b in BP],W_,n=8)
+    beam((xa+.03,ry(xa),z),(xb,ry(xb),z),.075,.085,W_,ud=None)
+    cyl((xa+.05,1.05,z),.045,.1,W_,n=10,cap=W_);lathe((xa+.05,1.15,z),[(.02,0),(.045,.04),(.04,.09),(0,.12)],W_,n=10)
+# chair on the platform, and a small stand carrying the microphone
+cx,cz=2.52,.68;box((cx,PF+.4,cz),(.46,.08,.44),'blk');box((cx,PF+.55,cz-.2),(.44,.5,.07),'blk');cyl((cx,PF+.05,cz),.03,.36,'metal',n=8)
+for k in range(5):t=k*2*math.pi/5;beam((cx,PF+.09,cz),(cx+.24*math.sin(t),PF+.06,cz+.24*math.cos(t)),.035,.03,'blk')
+for sx in(-1,1):box((cx+sx*.25,PF+.62,cz-.0),(.045,.04,.3),'blk');box((cx+sx*.25,PF+.42,cz),(.035,.2,.05),'blk')
+sx_,sz_=2.08,.86;cyl((sx_,PF,sz_),.14,.03,W_,n=16,cap=W_);cyl((sx_,PF+.03,sz_),.025,.72,W_,n=10);cyl((sx_,PF+.75,sz_),.17,.035,W_,n=20,cap=W_);hpoly([(sx_+.17*math.sin(t),sz_+.17*math.cos(t)) for t in np.linspace(0,6.283,20,endpoint=False)],PF+.75,W_,up=False)
+cyl((sx_,PF+.785,sz_),.06,.03,'blk',n=14,cap='blk');beam((sx_,PF+.8,sz_),(sx_+.02,PF+1.12,sz_-.03),.012,.012,'metal') if 0 else cyl((sx_,PF+.81,sz_),.007,.3,'metal',n=6);lathe((sx_,PF+1.1,sz_),[(.008,0),(.02,.02),(.022,.08),(.012,.115),(0,.12)],'blk',n=10)
+for a,b in(((xa,zf),(xc,zf)),((xc,zf),(xc,zb)),((xc,zb),(xa,zb)),((xa,zb),(xa,zf))):NAV.append((*a,*b,0,3))
 # side walls: gf + basement part then upper part
 def sidewall(sgn):
     X=9*sgn;g=lambda z:(z if sgn<0 else 24-z);A,B=((X,0),(X,24)) if sgn<0 else ((X,24),(X,0))

@@ -34,6 +34,9 @@ A gap between two walkable floor polygons blocks the visitor, so floors must tou
 - Sisters' prayer area: its doors are at the front (road) end of both side walls, not the middle.
 - Washroom side is the same on all three floors: ablution door on the corridor wall, then a recess with the washroom door and the restricted-access door, next to stair 2.
 - Brothers' hall has two rows of two pillars: one under the edge of the sisters' floor, carrying it; one near the dome, floor to roof.
+- Mihrab: wide deep curve (3.2 m opening) with a patterned cream and red mat lying inside it and a small pale mat on top. The mat pattern is an estimate.
+- Minbar: right of the mihrab, stairs climb from the mihrab side; inside are a chair and a small stand with a microphone.
+- Windows from the halls onto the corridors and forecourt are real see-through glass (`openwin`); only outward-facing windows use the greenery picture.
 - Characters stay modestly dressed; legs must never show through robes while walking.
 - Calligraphy textures are cut from photos: never mirror, crop mid-word, redraw or generate them.
 - Washrooms, switch room, store, restricted room and roof stay closed, for privacy and safety.

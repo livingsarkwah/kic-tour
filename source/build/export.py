@@ -176,6 +176,7 @@ def put(a):
     while len(buf)%4:buf.append(0)
     o=len(buf);buf.extend(a.tobytes());return [o,int(a.size)]
 for n in names:
+    if n.startswith('bakelt'):continue   # lights that exist only for the bake
     o=out.get(n)
     if not o or not o['c']:continue
     P=np.vstack(o['p']);N=np.vstack(o['n']);UV=np.vstack(o['uv']);Lv=[]
