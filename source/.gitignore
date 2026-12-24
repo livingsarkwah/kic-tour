@@ -1,0 +1,5 @@
+build/bake
+build/*.bin
+__pycache__/
+site/
+.venv/

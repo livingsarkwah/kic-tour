@@ -1,0 +1,5 @@
+numpy
+shapely>=2
+mapbox_earcut>=2
+opencv-python-headless
+pillow
