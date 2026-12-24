@@ -2,7 +2,7 @@ from lib import *
 from shapely.geometry import Polygon, box as sbox, LineString, Point
 from shapely.ops import unary_union
 W='#';WHITE=(.90,.885,.85);PINK=(.795,.65,.575);CREAM=(.915,.885,.82)
-mat('white','stucco',WHITE,(3,3));mat('pink','stucco',PINK,(3,3));mat('cream','stucco',CREAM,(3,3));mat('ceil','stucco',(.93,.93,.92),(4,4));mat('beamp','stucco',(.80,.665,.56),(3,3))
+mat('white','stucco',WHITE,(3,3));mat('pink','stucco',PINK,(3,3));mat('cream','stucco',CREAM,(3,3));mat('ceil','stucco',(.93,.93,.92),(4,4));mat('beamp','stucco',(.80,.665,.56),(3,3));mat('lampw',None,(1,.95,.85),em=9);MATS['lampw']['bem']=48;mat('mirror',None,(.66,.70,.68),gloss=.5);mat('pillar','stucco',(.76,.665,.545),(3,3));mat('d_arch','d_arch',(1,1,1),gloss=.18)
 mat('jali','jali',size=(1.2,4.8),mirror=1);mat('lattice','lattice',size=(1.05,6.3),mirror=1);mat('brick','brick',size=(2.35,5.2),mirror=1);mat('vbrick','vbrick',size=(2.0,6.2),mirror=1);mat('stone','stone',size=(15,1.1),mirror=1)
 for n in('medal','sign','orn','board','bfrieze','column','mcol','mband','mtop','hfrieze','doorb','doord','ac'):mat(n,n)
 mat('mspan','mspan',alpha=1)
@@ -16,8 +16,8 @@ mat('paving','paving',size=(1.7,1.7));mat('grass','grass',size=(3.1,3.1));mat('c
 mat('beamr',None,(.20,.075,.065));mat('sheet',None,(.16,.18,.22));mat('lamp',None,(1,.95,.85),em=9);mat('tube',None,(1,.98,.95),em=9);mat('tank',None,(.03,.03,.035),gloss=.3);mat('red',None,(.7,.08,.06),gloss=.3);mat('blk',None,(.03,.03,.035),gloss=.2)
 mat('matA',None,(.12,.33,.27));mat('matB',None,(.10,.19,.46));mat('matC',None,(.55,.24,.15));mat('paper',None,(.9,.9,.88));mat('book',None,(.35,.12,.12));mat('book2',None,(.1,.25,.2));mat('desk','wood',(1.25,1.25,1.1),(.8,.8),gloss=.15);mat('chair',None,(.10,.11,.14));mat('chairg',None,(.16,.42,.25))
 MATS_DOME=mat('domec','stucco',(.95,.95,.93),(4,4));MATS['domec']['bem']=.55;mat('sconce',None,(.42,.39,.34));mat('ceilb','stucco',(.93,.93,.92),(4,4));MATS['ceilb']['bem']=.11;mat('soil',None,(.35,.27,.2));mat('roofc','conc',(1.0,.98,.95),(4,4));mat('law','stucco',(.90,.86,.74),(3,3));mat('blockw','conc',(.95,.93,.9),(1.2,1.2))
-for n in('imam','gmsa','muslicom','lib','conf'):mat('p_'+n,'p_'+n)
-for n in('imam','gmsa','muslicom','lib','conf','bwash','babl','swash','sabl','switch','clean','roof'):mat('d_'+n,'d_'+n)
+for n in('imam','gmsa','muslicom','lib','conf','manager'):mat('p_'+n,'p_'+n)
+for n in('imam','gmsa','muslicom','lib','conf','bwash','babl','swash','sabl','switch','clean','roof','restr'):mat('d_'+n,'d_'+n)
 B0,G0,U0,RT=-3.4,0,3.8,8.0
 FL=V(-13.25,26.07);FA=V(math.cos(math.radians(30)),.5);FI=V(.5,-math.cos(math.radians(30)))
 FP=lambda s,w:tuple(FL+FA*s+FI*w)
@@ -163,10 +163,10 @@ strip([(9,8),(10,8),(10,23.5),(9,23.5)],U0+.006);strip([(-9.0,5.6),(-9.0,24),(-1
 # ceilings upper
 for g in(upR,Lc):
     e=list((g.union(Polygon(well)) if g is upR else g).exterior.coords)[:-1];hpoly(e,7.55,'ceil',up=False)
-dc,dr=(0,5.1),3.1
+dc,dr=(0,7.4),2.35
 circ=[(dc[0]+dr*math.sin(t),dc[1]+dr*math.cos(t)) for t in np.linspace(0,2*math.pi,28,endpoint=False)]
 Z['zone']='in';hpoly([(-9,0),(9,0),(9,24),(-9,24)],7.55,'ceil',up=False,holes=[circ[::-1]])
-patch(lambda u,v:(dc[0]+dr*math.cos(v*math.pi/2)*math.sin(-2*math.pi*u),7.55+2.6*math.sin(v*math.pi/2),dc[1]+dr*math.cos(v*math.pi/2)*math.cos(-2*math.pi*u)),28,8,'domec')
+patch(lambda u,v:(dc[0]+dr*math.cos(v*math.pi/2)*math.sin(-2*math.pi*u),7.55+2.1*math.sin(v*math.pi/2),dc[1]+dr*math.cos(v*math.pi/2)*math.cos(-2*math.pi*u)),28,8,'domec')
 mat('domeb','hfrieze');patch(lambda u,v:(dc[0]+dr*.985*math.sin(-2*math.pi*u),7.6+.62*v,dc[1]+dr*.985*math.cos(-2*math.pi*u)),36,1,'domeb',uv=(5,1))
 # roofs
 Z['zone']='out'
@@ -308,21 +308,28 @@ hpoly([FP(17,19.2),FP(FWi,19.2),FP(FWi,28.2),FP(17,28.2)],8.0,'roofc')
 for s,w in((18.2,24.5),(19.6,26.6)):p=FP(s,w);cyl((p[0],8.05,p[1]),.75,1.25,'tank',cap='tank',n=18)
 # inner wall of block, 3 levels, with doors
 def doorp(fr,c,w,h,m,y,off=.03):dec(fr,c-w/2,c+w/2,y,y+h,m,off);
-iw=frame(FP(17,28.2),FP(17,19.2))  # outside = corridor side; s = 28.2-w
-for y,t,ds in((B0,-.3,[('d_bwash',3.1),('d_babl',4.4),('d_clean',5.9)]),(G0,3.5,[('d_bwash',2.9),('d_switch',8.3)]),(U0,7.55,[('d_swash',2.9),('d_sabl',5.6),('d_switch',8.0)])):
-    ops=[(4.15,5.05,y,y+2.1,'rect',1)] if y==G0 else []
-    wall(FP(17,28.2),FP(17,19.2),y,t,.15,ops,mo='white',mi='wtile',zo='arc' if y>-1 else 'base',zi='in')
-    for m,c in ds:doorp(iw,c,.95,2.1,m,y)
+RW,RD=(23.9,25.75),18.2   # recess: w range, back wall
+for y,t,zz,ab_d,wc in((B0,-.3,'base','d_babl','d_bwash'),(G0,3.5,'arc','d_babl','d_bwash'),(U0,7.55,'arc','d_sabl','d_swash')):
+    K=dict(mo='white',mi='wtile',zo=zz,zi='in',caps=False)
+    q=wall(FP(17,RW[0]),FP(17,19.2),y,t,.15,[(.85,1.75,y,y+2.1,'rect',1)],**K);ring(q,(.85,1.75,y,y+2.1,'rect'),.09,'mahog',.03)
+    q=wall(FP(RD,RW[0]),FP(17,RW[0]),y,t,.15,**K)
+    q=wall(FP(RD,RW[1]),FP(RD,RW[0]),y,t,.15,**K);dec(q,.5,1.4,y,y+2.1,wc,.03);ring(q,(.5,1.4,y,y+2.1,'rect'),.09,'mahog',.035)
+    q=wall(FP(17,RW[1]),FP(RD,RW[1]),y,t,.12,**K);dec(q,.2,1.05,y,y+2.1,'d_restr',.03);ring(q,(.2,1.05,y,y+2.1,'rect'),.09,'mahog',.035)
+    # open ablution door leaf with its sign
+    h=FP(17.1,22.17);c_,s_=math.cos(.12),math.sin(.12);e=(h[0]+.86*(FA[0]*c_-FI[0]*s_),h[1]+.86*(FA[1]*c_-FI[1]*s_));Z['zone']='in';lf_=frame(h,e)
+    for flip,o_ in((0,.025),(1,-.025)):
+        P=[(0,y+.02),(.86,y+.02),(.86,y+2.06),(0,y+2.06)];poly([wp(lf_,*p,o_) for p in P] if not flip else [wp(lf_,.86-p[0],p[1],o_) for p in P],ab_d,fit=(0,0,1,1))
+    # ablution room
+    r_=[FP(17.1,20.2),FP(20.75,20.2),FP(20.75,23.8),FP(17.1,23.8)];cy=y+3.1
+    hpoly(r_,y+.004,'gplank',walk=True);hpoly(r_,cy,'ceil',up=False);wall(FP(20.75,20.2),FP(17.1,20.2),y,cy,.1,mo='wtile',mi=None);wall(FP(17.1,23.8),FP(20.75,23.8),y,cy,.1,mo='wtile',mi=None)
+    Fbox(20.35,20.75,20.2,23.8,y,y+.2,'gplank')
+    for k in range(4):
+        w=20.65+k*.86;Fbox(20.0,20.4,w-.22,w+.22,y,y+.45,'gplank',nav=True);a,b=FP(20.72,w),FP(20.58,w);beam((a[0],y+.78,a[1]),(b[0],y+.78,b[1]),.03,.03,'metal');beam((b[0],y+.79,b[1]),(b[0],y+.7,b[1]),.025,.025,'metal')
+    for k in range(2):s0=18.0+k*.95;Fbox(s0-.22,s0+.22,20.25,20.65,y,y+.45,'gplank',nav=True)
+    p=frame(FP(17.1,23.8),FP(20.75,23.8));dec(p,1.3,2.5,y+1.0,y+2.0,'mahog',.12);dec(p,1.35,2.45,y+1.06,y+1.94,'mirror',.13);a,b=wp(p,1.35,y+.85,.17),wp(p,2.45,y+.85,.17);beam(a,b,.035,.035,'metal')
+    hpoly([FP(18.5,21.7),FP(19.3,21.7),FP(19.3,22.3),FP(18.5,22.3)],cy-.02,'lamp',up=False);Z['zone']='arc'
 wall(FP(17,19.2),FP(FWi,19.2),0,7.55,.2,mo='cream',mi='wtile',zo='arc',zi='in')
-# brothers' ablution room (walk-in)
-Z['zone']='in';ab=lambda s,w:FP(s,w);hpoly([ab(17.1,21),ab(20.75,21),ab(20.75,24.4),ab(17.1,24.4)],.004,'gplank',walk=True);hpoly([ab(17.1,21),ab(20.75,21),ab(20.75,24.4),ab(17.1,24.4)],3.2,'ceil',up=False)
-wall(FP(20.75,21),FP(17.1,21),0,3.2,.1,mo="wtile",mi=None);wall(FP(17.1,24.4),FP(20.75,24.4),0,3.2,.1,mo="wtile",mi=None)
 def Rb(s0,s1,w0,w1,y0,y1,m,nav=False,**k):Fbox(s0,s1,w0,w1,y0,y1,m,nav=nav,**k)
-Rb(20.35,20.75,21,24.4,0,.2,'gplank',nav=False)
-for k in range(4):
-    w=21.35+k*.86;Rb(20.0,20.4,w-.22,w+.22,0,.45,'gplank',nav=True);a=FP(20.72,w);beam((a[0],.78,a[1]),(FP(20.58,w)[0],.78,FP(20.58,w)[1]),.03,.03,'metal');beam((FP(20.58,w)[0],.79,FP(20.58,w)[1]),(FP(20.58,w)[0],.7,FP(20.58,w)[1]),.025,.025,'metal')
-p=frame(FP(20.75,21),FP(17.1,21));dec(p,1.0,2.2,1.0,2.0,'dark',.12,fit=False);dec(p,1.05,2.15,1.05,1.95,'glass',.13,fit=False)
-hpoly([ab(18.6,22.3),ab(19.2,22.3),ab(19.2,22.9),ab(18.6,22.9)],3.18,'lamp',up=False)
 Z['zone']='arc'
 # ---------- tower + stairs ----------
 to=[(.85,2.25,y,y+h,'rect',0) for y,h in((-.9,2.4),(2.1,2.7),(5.6,1.9))]
@@ -335,7 +342,7 @@ Z['zone']='out'
 for f,L in((frame(FP(17,28.2),FP(17,31.4)),3.2),(frame(FP(13.9,31.4),FP(13.9,28.8)),2.6)):
     for y0,y1 in((-3.4,-.4),(.1,3.4),(3.9,7.4),(7.9,9.4)):dec(f,.25,L-.25,y0,y1,'white',.03,fit=False)
 Z['zone']='arc'
-wall(FP(17,28.2),FP(17,25.9),B0,7.55,.05,mo='white',mi=None,zo='arc',nav=True)     # stair right wall
+wall(FP(17,28.2),FP(17,25.7),B0,7.55,.05,mo='white',mi=None,zo='arc',nav=True)     # stair right wall
 sl=wall(FP(13.95,28.8),FP(13.95,25.9),B0,7.55,.12,mo='white',mi='white',zo='arc',zi='arc')
 u=tuple(FI);v_=(-u[0],-u[1])
 flight(*FP(14.75,25.9),*u,1.4,0,1.9,11,4.0);flight(*FP(16.2,29.9),*v_,1.4,1.9,3.8,11,4.0)
@@ -436,8 +443,8 @@ def sidewall(sgn):
     glo=[(c3-.75,c3+.75,.95,2.45,'rect',0,'wrect'),(c3-.75,c3+.75,2.75,3.2,'rect',0,'wtrans'),(g(7.9)-.85,g(7.9)+.85,2.55,2.95,'rect',0,'wtrans','in','arc')]
     for z in(11.6,16.2):glo+=[(g(z)-1.05,g(z)+1.05,.95,2.35,'rect',0,'wrect','in','arc'),(g(z)-1.05,g(z)+1.05,2.55,2.95,'rect',0,'wtrans','in','arc')]
     up=[(c3-.8,c3+.8,4.75,6.75,'arch',0,'warch'),(g(7.9)-.9,g(7.9)+.9,4.6,6.6,'arch',0,'warch','in','arc')]
-    for z in(12.0,18.6,22.0):up.append((g(z)-.9,g(z)+.9,4.6,6.6,'arch',0,'warch','in','arc'))
-    dr=(g(15.4)-.8,g(15.4)+.8,3.8,6.3,'arch',1)
+    for z in(15.6,):up.append((g(z)-.9,g(z)+.9,4.6,6.6,'arch',0,'warch','in','arc'))
+    dr=(g(21.9)-.8,g(21.9)+.8,3.8,6.3,'arch',1)
     # exterior-lit part and corridor part are split for lighting
     za,zb=ext,19.5
     def part(z0,z1,y0,y1,ops,zo,mo,mi='cream',zi='in'):
@@ -448,16 +455,18 @@ def sidewall(sgn):
     bw=(c3-.75,c3+.75,-2.6,-.7,'rect',0,'wgrille','base');part(0,ext,-3.9,-.3,[bw],'out','pink',mi='white',zi='base');add_win(f,[bw])
     a=[(c3-1.5,-3.3),(c3+1.5,-3.3)]+[(c3+1.5*math.cos(t),5.7+1.5*math.sin(t)) for t in np.linspace(0,math.pi,17)];Z['zone']='out';overlay(f,a,glo+up+[bw],'white',.035);e0,e1=sorted((g(0.4),g(ext-.1)));dec(f,e0,e1,7.75,8.7,'white',.03,fit=False);Z['zone']='arc'
     # arch trims + jali strips along the corridor, upstairs
-    for z in(12.0,18.6,22.0,7.9):ring(f,(g(z)-1.05,g(z)+1.05,4.1,6.75,'arch'),.12,'cream',.03) if z!=7.9 else 0
-    for z in(10.4,13.9,17.0,20.3):dec(f,g(z)-.33,g(z)+.33,3.86,7.2,'jali',.03,fit=False)
+    for z in(15.6,7.9):ring(f,(g(z)-1.05,g(z)+1.05,4.1,6.75,'arch'),.12,'cream',.03) if z!=7.9 else 0
+    for z in(10.4,13.1,18.1,19.8):dec(f,g(z)-.33,g(z)+.33,3.86,7.2,'jali',.03,fit=False)
     for z in(9.6,14.0,18.6):dec(f,g(z)-.22,g(z)+.22,.12,3.3,'column',.03)
     # doors: leaves open into corridor/hall
     k=1 if sgn<0 else -1
     box((X+sgn*.45,0.02,7.05),(.85,2.15,.06),'doord',rot=0,mt='mahog');box((X+sgn*.45,0.02,8.75),(.85,2.15,.06),'doord',mt='mahog')
-    ring(f,lo[0],.09,'mahog',.02);dq=(g(15.4)-.8,g(15.4)+.8,3.8,6.3,'arch');ring(f,dq,.1,'mahog',.02)
-    for z in(14.6,16.2):
-        x0=X+sgn*.4;fr2=frame((x0-.4,z),(x0+.4,z));P=outline((0,.8,3.82,6.2,'rect' if 0 else .9));poly([wp(fr2,*q,.03) for q in P],'mahog');poly([wp(fr2,*q,-.03) for q in P[::-1]],'mahog')
-    dec(f,g(15.4)-1.1,g(15.4)+1.1,6.75,7.05,'bfrieze',.03)
+    ring(f,lo[0],.09,'mahog',.02);dq=(g(21.9)-.8,g(21.9)+.8,3.8,6.3,'arch');ring(f,dq,.1,'mahog',.02)
+    for z,k in((21.1,-1),(22.7,1)):   # panelled half-arch leaves, hinged at the jambs and standing open into the corridor
+        an=math.radians(18);e=(X+sgn*(.12+.8*math.cos(an)),z+k*.8*math.sin(an));h=(X+sgn*.12,z)
+        A=[(0,3.82),(.8,3.82)]+[(.8*math.cos(t),5.48+.8*math.sin(t)) if 0 else (.8-.8*math.sin(t),5.48+.8*math.cos(t)) for t in np.linspace(0,math.pi/2,9)]
+        fr2=frame(h,e);poly([wp(fr2,*q,.025) for q in A],'d_arch',fit=(0,0,1,1));fr3=frame(e,h);poly([wp(fr3,.8-q[0],q[1],.025) for q in A[::-1]],'d_arch',fit=(0,0,1,1))
+    dec(f,g(21.9)-1.1,g(21.9)+1.1,6.75,7.05,'bfrieze',.03)
     # interior green frieze along the double height part
     fi=frame((X-sgn*.25,10),(X-sgn*.25,0)) if sgn<0 else frame((X-sgn*.25,0),(X-sgn*.25,10))
     Z['zone']='in'
@@ -485,12 +494,15 @@ beam((-9.3,3.8,24),(9.3,3.8,24),.4,.75,'pink')
 for X in(-3.1,3.1):beam((X,3.5,19.5),(X,3.5,24),.32,.4,'beamp')
 beam((9,3.5,24),(*[FP(17,20)[0],3.5,FP(17,20)[1]],),.3,.35,'beamp')
 Z['zone']='in'
+PZ=4.8   # two rows of pillars, as in the footage: a free row near the dome (floor to roof) and a row under the edge of the ladies' floor
 for X in(-3.1,3.1):
-    cyl((X,0,10.0),.36,7.55,'beamp',nav=True,n=22);cyl((X,0,10.0),.39,.16,'tile',n=22);cyl((X,3.8,10.0),.39,.14,'tile',n=22)
-    cyl((X,0,15.2),.36,3.5,'beamp',nav=True,n=22);cyl((X,0,15.2),.39,.16,'tile',n=22);cyl((X,3.8,17.2),.36,3.75,'beamp',nav=True,n=22);cyl((X,3.8,17.2),.39,.14,'tile',n=22)
-    beam((X,3.5,10.2),(X,3.5,19.3),.32,.38,'cream');beam((X,7.55,10),(X,7.55,23.8),.32,.38,'cream');beam((X,7.55,.2),(X,7.55,1.7),.32,.35,'cream');beam((X,7.55,8.4),(X,7.55,10),.32,.35,'cream')
-for z in(10.0,17.2):beam((-8.75,7.55,z),(8.75,7.55,z),.32,.42,'cream')
-beam((-8.75,3.5,15.2),(8.75,3.5,15.2),.32,.38,'cream')
+    cyl((X,0,PZ),.33,7.55,'pillar',nav=True,n=24);cyl((X,0,PZ),.37,.16,'tile',n=24)
+    cyl((X,0,10.0),.33,3.5,'pillar',nav=True,n=24);cyl((X,0,10.0),.37,.16,'tile',n=24)
+    cyl((X,3.5,10.0),.33,4.05,'pillar',nav=True,n=24);cyl((X,3.8,10.0),.37,.14,'tile',n=24)
+    cyl((X,3.8,17.2),.33,3.75,'pillar',nav=True,n=24);cyl((X,3.8,17.2),.37,.14,'tile',n=24)
+    beam((X,3.5,10.2),(X,3.5,19.3),.32,.38,'cream');beam((X,7.55,10),(X,7.55,23.8),.32,.38,'cream');beam((X,7.55,.2),(X,7.55,10),.32,.35,'cream')
+for z in(PZ,10.0,17.2):beam((-8.75,7.55,z),(8.75,7.55,z),.32,.42,'cream')
+beam((-8.75,3.52,10.05),(8.75,3.52,10.05),.34,.42,'cream')
 # mezzanine edge: solid upstand + glazing overlooking the men's hall
 wall((9,10.0),(-9,10.0),3.2,4.55,.22,mo='white',mi='cream',zo='in',caps=False)
 ge=frame((9,10.0),(-9,10.0))
@@ -541,8 +553,8 @@ def rack(x,z,L,rot,y=0,h=1.35):
     c,s=math.cos(rot),math.sin(rot);box((x,y,z),(L,h,.34),'dark',rot=rot,nav=True)
     for i in range(6):o=.175;box((x+o*s,y+.12+i*.21,z+o*c),(L-.08,.03,.02),'wood',rot=rot,dens=2)
 p=FP(20.45,6.9);rack(p[0],p[1],1.6,-math.radians(30)-math.pi/2);p=FP(20.45,12.9);rack(p[0],p[1],1.7,-math.radians(30)-math.pi/2)
-rack(-11.5,17.4,2.0,math.pi/2,U0);rack(-9.45,10.4,1.4,math.pi/2,U0,1.1);rack(9.5,10.7,1.4,-math.pi/2+math.pi,U0,1.1) if 0 else None
-p=FP(20.4,17.6);rack(p[0],p[1],1.6,-math.radians(30)-math.pi/2,U0,1.1)
+rack(-11.45,19.6,3.2,math.pi/2,U0);rack(-9.42,19.0,1.5,math.pi/2,U0,1.1);rack(9.5,10.7,1.4,-math.pi/2+math.pi,U0,1.1) if 0 else None
+p=FP(16.78,20.6);rack(p[0],p[1],1.6,-math.radians(30)-math.pi/2,U0,1.1)
 # ---------- stair 1 (forecourt, left) ----------
 s1=flight(*FP(6.3,5.1),*v_,1.4,0,1.9,11,3.35);P=[FP(5.6,.3),FP(7.0,.3),FP(7.0,1.75),FP(5.6,1.75)];hpoly(P,1.9,'terrazzo',walk=True);hpoly(P,1.6,'cream',up=False)
 flight(*FP(5.6,1.02),-FA[0],-FA[1],1.45,1.9,3.8,11,3.6);a,b=FP(7.0,1.75),FP(7.0,.3)
@@ -550,6 +562,21 @@ for q in((FP(5.6,1.75),FP(7.0,1.75)),(b,a)):quad((q[0][0],1.6,q[0][1]),(q[1][0],
 rail(R3(7.0,5.1,0),R3(7.0,1.75,1.9));rail(R3(5.6,5.1,0),R3(5.6,1.78,1.9));rail(R3(7.0,1.75,1.9),R3(7.0,.32,1.9));rail(R3(5.6,1.75,1.9),R3(2.0,1.75,3.8));rail(R3(2.0,1.78,3.8),(-9,3.8,24.1))
 NAV.append((*FP(5.6,1.75),*FP(2.0,1.75),-.2,3.7));NAV.append((*FP(2,.3),*FP(2,1.75),-.2,3.3))
 lowwall((-12.0+.28,23.9),(-11.72,23.7),3.8,3.85) if 0 else None
+Z['zone']='arc'
+cs0,cs1,cw0,cw1,ch_=2.75,5.35,1.95,3.8,2.65
+K=dict(mo='white',mi='cream',zo='arc',zi='in')
+mf=wall(FP(cs1,cw1),FP(cs0,cw1),0,ch_,.1,[(.25,1.12,0,2.1,'rect',1),(1.4,2.35,1.0,2.05,'rect',0)],**K);ring(mf,(.25,1.12,0,2.1,'rect'),.08,'mahog',.03)
+window(mf,(1.4,2.35,1.0,2.05,'rect'),'wrect','wrect_in',off=-.03,off2=-.07,zi='in',zo='arc')
+wall(FP(cs1,cw0),FP(cs1,cw1),0,ch_,.1,**K);wall(FP(cs0,cw1),FP(cs0,cw0),0,ch_,.1,**K);wall(FP(cs0,cw0),FP(cs1,cw0),0,ch_,.1,**K)
+rr_=[FP(cs0,cw0),FP(cs1,cw0),FP(cs1,cw1),FP(cs0,cw1)];hpoly(rr_,ch_+.02,'white');Z['zone']='in';hpoly(rr_,ch_-.05,'ceil',up=False);hpoly(rr_,.006,'tile')
+dec(mf,1.3,2.42,2.14,2.44,'p_manager',.03)
+def Fd(s_,w_,sz,y,m,**k):c=FP(s_,w_);box((c[0],y,c[1]),sz,m,rot=-math.radians(30),**k)
+Fd(3.55,2.55,(1.15,.04,.6),.72,'desk');Fd(3.55,2.55,(1.1,.72,.55),0,'desk',nav=True);Fd(3.55,2.18,(.42,.05,.36),.43,'chair');Fd(3.55,2.06,(.42,.42,.04),.5,'chair');Fd(3.4,2.5,(.36,.27,.04),.76,'blk')
+c_=FP(4.05,2.85);hpoly([FP(3.6,2.75),FP(4.4,2.75),FP(4.4,2.95),FP(3.6,2.95)],ch_-.07,'tube',up=False);Z['zone']='arc'
+# ceiling lights by the stairs and the washroom doors on every floor
+for y in(-.3,3.5,7.55):
+    for s_,w_ in((17.55,24.8),(15.3,23.6),(15.9,20.6)):
+        c=FP(s_,w_);cyl((c[0],y-.07,c[1]),.17,.07,'frame',n=12);hpoly([(c[0]+.15*math.sin(t),c[1]+.15*math.cos(t)) for t in np.linspace(0,2*math.pi,12,endpoint=False)],y-.075,'lampw',up=False)
 # hanging lanterns / fans / lights
 def lantern(x,z,y):cyl((x,y+.42,z),.012,.45,'frame',n=5);cyl((x,y+.3,z),.09,.12,'frame',n=8,r2=.04);cyl((x,y,z),.05,.3,'lamp',n=8,r2=.1)
 for X in(-6,0,6):lantern(X,21.7,2.55)
@@ -569,33 +596,36 @@ for X in(-7.6,-5,5,7.6):
 # chandelier
 def ringm(c,r,h,w,m):cyl(c,r,h,m,n=30);patch(lambda u,v:(c[0]+(r-w)*math.sin(-2*math.pi*u),c[1]+h*v,c[2]+(r-w)*math.cos(-2*math.pi*u)),30,1,m);hpoly([(c[0]+r*math.sin(t),c[2]+r*math.cos(t)) for t in np.linspace(0,2*math.pi,30,endpoint=False)],c[1],m,up=False,holes=[[(c[0]+(r-w)*math.sin(t),c[2]+(r-w)*math.cos(t)) for t in np.linspace(0,2*math.pi,30,endpoint=False)]])
 mat('brass',None,(.42,.32,.16),gloss=.4)
-ringm((0,5.75,5.1),1.25,.2,.14,'brass');ringm((0,5.35,5.1),.62,.17,.1,'brass')
-for k in range(20):t=k*math.pi/10;x,z=1.18*math.sin(t),5.1+1.18*math.cos(t);cyl((x,5.55,z),.012,.2,'frame',n=4);cyl((x,5.38,z),.035,.17,'lamp',n=7,r2=.06)
-for k in range(10):t=k*math.pi/5;x,z=.56*math.sin(t),5.1+.56*math.cos(t);cyl((x,5.0,z),.035,.17,'lamp',n=7,r2=.06);cyl((x,5.17,z),.012,.2,'frame',n=4)
-for k in range(8):t=k*math.pi/4;beam((1.15*math.sin(t),5.95,5.1+1.15*math.cos(t)),(.05*math.sin(t),7.3,5.1+.05*math.cos(t)),.015,.015,'frame',dens=1)
-cyl((0,7.2,5.1),.03,2.9,'frame',n=6)
+ringm((0,5.75,dc[1]),1.25,.2,.14,'brass');ringm((0,5.35,dc[1]),.62,.17,.1,'brass')
+for k in range(20):t=k*math.pi/10;x,z=1.18*math.sin(t),dc[1]+1.18*math.cos(t);cyl((x,5.55,z),.012,.2,'frame',n=4);cyl((x,5.38,z),.035,.17,'lamp',n=7,r2=.06)
+for k in range(10):t=k*math.pi/5;x,z=.56*math.sin(t),dc[1]+.56*math.cos(t);cyl((x,5.0,z),.035,.17,'lamp',n=7,r2=.06);cyl((x,5.17,z),.012,.2,'frame',n=4)
+for k in range(8):t=k*math.pi/4;beam((1.15*math.sin(t),5.95,dc[1]+1.15*math.cos(t)),(.05*math.sin(t),7.3,dc[1]+.05*math.cos(t)),.015,.015,'frame',dens=1)
+cyl((0,7.2,dc[1]),.03,2.9,'frame',n=6)
+for X in(-5.9,0,5.9):   # small lanterns between the free-standing pillars and the Qibla wall
+    ringm((X,5.7,2.5),.3,.1,.05,'brass');cyl((X,5.8,2.5),.012,1.75,'frame',n=5)
+    for k in range(6):t=k*math.pi/3;cyl((X+.27*math.sin(t),5.55,2.5+.27*math.cos(t)),.03,.15,'lamp',n=6,r2=.05)
 # wall fans on the big columns
-for X in(-3.1,3.1):
-    for s in(-1,1):
-        cx,cz=X+s*.62,9.7;beam((X+s*.3,3.0,10),(cx,2.95,9.85),.05,.05,'blk');patch(lambda u,v:(cx+.36*v*math.cos(2*math.pi*u),2.95+.36*v*math.sin(2*math.pi*u),cz-.02),18,1,'blk') if 0 else None
+for X,ZC in((-3.1,9.7),(3.1,9.7),(-3.1,PZ-.3),(3.1,PZ-.3)):
+    for sd in(-1,1):
+        cx,cz=X+sd*.62,ZC;beam((X+sd*.3,3.0,ZC+.3),(cx,2.95,ZC+.15),.05,.05,'blk');patch(lambda u,v:(cx+.36*v*math.cos(2*math.pi*u),2.95+.36*v*math.sin(2*math.pi*u),cz-.02),18,1,'blk') if 0 else None
         for k in range(18):t=k*math.pi/9;beam((cx+.06*math.cos(t),2.95+.06*math.sin(t),cz-.1),(cx+.36*math.cos(t),2.95+.36*math.sin(t),cz-.02),.012,.012,'blk',dens=1)
         for k in range(16):t=k*math.pi/8;u=t+math.pi/8;beam((cx+.36*math.cos(t),2.95+.36*math.sin(t),cz-.02),(cx+.36*math.cos(u),2.95+.36*math.sin(u),cz-.02),.018,.018,'blk',dens=1)
         for k in range(3):t=k*2.094+.4;poly([(cx,2.95,cz),(cx+.3*math.cos(t),2.95+.3*math.sin(t),cz+.03),(cx+.3*math.cos(t+.6),2.95+.3*math.sin(t+.6),cz-.03)],'blk')
         box((cx,2.87,cz+.1),(.14,.16,.2),'blk')
 # benches, bookshelves, extinguishers
-box((8.45,0,4.2),(.45,.42,2.6),'mahog',nav=True);box((-8.45,0,12.5),(.4,.36,2.6),'dark',nav=True);box((-8.45,U0,20.3),(.42,.42,2.4),'mahog',nav=True)
+box((8.45,0,4.2),(.45,.42,2.6),'mahog',nav=True);box((-8.45,0,12.5),(.4,.36,2.6),'dark',nav=True);box((-8.45,U0,15.6),(.42,.42,2.6),'mahog',nav=True)
 for i in range(16):
-    for y,z0,X in((.36,11.35,-8.45),(U0+.42,19.25,-8.45)):
+    for y,z0,X in((.36,11.35,-8.45),(U0+.42,14.55,-8.45)):
         if (i*7)%5!=0:box((X,y,z0+i*.135),(.2,.2+.03*(i%3),.05),'book' if i%3 else 'book2')
 def ext(x,y,z):cyl((x,y,z),.075,.42,'red',n=10,cap='blk');box((x,y+.42,z),(.05,.1,.12),'blk')
-ext(-8.62,.7,9.3);ext(8.6,.7,9.4);ext(8.6,U0+.7,14.2);ext(-8.6,U0+.7,14.2)
+ext(-8.62,.7,9.3);ext(8.6,.7,9.4);ext(8.6,U0+.7,19.6);ext(-8.6,U0+.7,19.6)
 box((-8.72,U0+1.5,17.0),(.03,.75,.55),'mahog');box((-8.70,U0+1.56,17.0),(.02,.63,.43),'paper')
 # ---------- basement ----------
 Z['zone']='base'
-lob=[(9.0,6.2),(11.5,6.2),FP(13.95,28.9),FP(13.95,25.9),FP(16.95,25.9),FP(16.95,20.5),FP(13.95,20.55)]
-hpoly(lob+[(9.0,15.2)],B0,'terrazzo',walk=True);hpoly(lob+[(9.0,15.2)],-.3,'ceil',up=False)
+lob=[(9.0,6.2),(11.5,6.2),FP(13.95,28.9),FP(13.95,25.9),FP(16.95,25.9),FP(17,25.75),FP(18.2,25.75),FP(18.2,23.9),FP(17.1,23.9),FP(17.1,21.9)]
+hpoly(lob+[(9.0,13.6)],B0,'terrazzo',walk=True);hpoly(lob+[(9.0,13.6)],-.3,'ceil',up=False)
 wl=[FP(16.95,20.5),FP(13.9,20.5)];wall(wl[0],(9.0,15.24),B0,-.3,.1,mo=None,mi='white') if 0 else None
-a,b=FP(17.0,20.5),(9.0,15.1);wall(b,a,B0,-.3,.12,mo='white',mi=None) if 0 else None
+a,b=FP(17.0,21.9),(9.0,13.6);wall(b,a,B0,-.3,.12,mo='white',mi=None) if 0 else None
 # closing wall seen from the lobby (viewer looks toward the car park side)
 wall(a,b,B0,-.3,.12,mo='white',mi=None) if 0 else quad((a[0],B0,a[1]),(b[0],B0,b[1]),(b[0],-.3,b[1]),(a[0],-.3,a[1]),'white') if 0 else None
 def facing(a,b,to,y0,y1,m):
@@ -611,7 +641,7 @@ doors=lambda L:[(c-.45,c+.45,B0,B0+2.1,'rect',1) for c in L]
 q1=pwall((XL,bz0),(9.0,bz0),doors([1.6,6.2,12.2]))
 q2=pwall((9.0,bz1),(XL,bz1),doors([6.0]));dec(q2,3.2,3.75,B0+1.2,B0+1.85,'paper',.02,fit=False);ext(5.0,B0+.8,bz1-.12)
 q3=pwall((XL,bz1),(XL,bz0),doors([.95]))
-facing((9.0,bz1),(9.0,15.2),(11,11),B0,-.3,'white')
+facing((9.0,bz1),(9.0,13.6),(11,11),B0,-.3,'white')
 hd=wall((9.0,bz1),(9.0,6.3),B0,-.3,.15,[(.12,bz1-bz0-.12,B0,B0+2.45,'rect',1)],mo='white',mi='white',zo='base',zi='base')
 def rect(x0,x1,z0,z1):
     r=[(x0,z0),(x1,z0),(x1,z1),(x0,z1)];hpoly(r,B0,'tile',walk=True);hpoly(r,-.3,'ceilb',up=False)
@@ -637,7 +667,7 @@ for f_,s,t in((q1,2.62,'lib'),(q1,7.22,'gmsa'),(q1,13.22,'imam'),(q2,7.02,'musli
     o=(s-.36,s+.36,B0+1.42,B0+1.72);c=wp(f_,s,0,.02);dec(f_,*o,'p_'+t,.03)
 dec(q3,.03,.44,B0+1.42,B0+1.60,'p_conf',.03)
 # lights
-for x,z in((2.5,3.5),(-1.6,2.2),(-1.6,5),(4.3,10.6),(4.3,13.2),(1.2,10.6),(1.2,13.2),(-2.2,10.6),(-2.2,13.2),(7.2,3.5),(-7,2),(-7,5),(-8.5,9.5),(-6.4,9.5),(-10.4,9),(6.5,7.9),(2,7.9),(-2.5,7.9),(11.3,9.5),(12,13),(10.4,12),(13.2,14.5)):box((x,-.36,z),(.9,.05,.16),'tube')
+for x,z in((2.5,3.5),(-1.6,2.2),(-1.6,5),(4.3,10.6),(4.3,13.2),(1.2,10.6),(1.2,13.2),(-2.2,10.6),(-2.2,13.2),(7.2,3.5),(-7,2),(-7,5),(-8.5,9.5),(-6.4,9.5),(-10.4,9),(6.5,7.9),(2,7.9),(-2.5,7.9),(11.3,9.5),(12,12.6),(10.4,11.6)):box((x,-.36,z),(.9,.05,.16),'tube')
 def sprite():pass
 def desk(x,z,w=1.5,d=.75,rot=0,y=B0):
     box((x,y+.72,z),(w,.04,d),'desk',rot=rot);c,s=math.cos(rot),math.sin(rot)
@@ -673,9 +703,9 @@ for i in range(5):chair(-10.1+i*.85,8.95);chair(-10.1+i*.85,10.85,math.pi)
 chair(-11.0,9.9,math.pi/2)
 # rolled mats in the lobby + extinguisher
 for i in range(11):
-    a,b=FP(17.0,20.5),(9.0,15.1);t=.12+i*.045;x,z=a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t;x+=.28*FI[0];z+=.28*FI[1]
+    a,b=FP(17.0,21.9),(9.0,13.6);t=.12+i*.045;x,z=a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t;x+=.28*FI[0];z+=.28*FI[1]
     m=('matA','matA','matB','matA','matB','matC','matB','matA','matC','matB','matA')[i];lathe((x,B0,z),[(.125,0),(.13,.5),(.12,1.0+.08*(i%3)),(0,1.0+.08*(i%3))],m,n=10)
-p=FP(15.0,20.62);ext(p[0]-.6,B0+1.1,p[1]-.3)
+p=FP(15.0,22.02);ext(p[0]-.6,B0+1.1,p[1]-.3)
 # AC condensers
 Z['zone']='out'
 for x in(7.7,6.8,5.0,4.15,-3.0):

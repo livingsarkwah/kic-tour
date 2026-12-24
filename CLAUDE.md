@@ -30,6 +30,10 @@ A gap between two walkable floor polygons blocks the visitor, so floors must tou
 
 ## Facts to keep
 - Basement from the lobby: right side Imam's office, GMSA office, library; straight ahead conference room; left Muslicom's office.
+- Manager's office: small cubicle beside stair 1 at the entrance, left side (exact size and position still approximate).
+- Sisters' prayer area: its doors are at the front (road) end of both side walls, not the middle.
+- Washroom side is the same on all three floors: ablution door on the corridor wall, then a recess with the washroom door and the restricted-access door, next to stair 2.
+- Brothers' hall has two rows of two pillars: one under the edge of the sisters' floor, carrying it; one near the dome, floor to roof.
 - Characters stay modestly dressed; legs must never show through robes while walking.
 - Calligraphy textures are cut from photos: never mirror, crop mid-word, redraw or generate them.
 - Washrooms, switch room, store, restricted room and roof stay closed, for privacy and safety.

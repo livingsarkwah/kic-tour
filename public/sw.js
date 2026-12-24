@@ -1,5 +1,5 @@
 // Keeps the tour on the phone after the first visit, so later visits use almost no data and work offline.
-const V = 'kic-003cd8177e';
+const V = 'kic-770c66d68d';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('kic-') && n !== V).map(n => caches.delete(n)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

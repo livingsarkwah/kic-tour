@@ -18,7 +18,7 @@ h=h.replace('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js','ven
 D='Walk through the KNUST Islamic Centre in 3D: the prayer halls, forecourt, basement offices and lawns. Works on phones and computers.'
 h=h.replace('<style>',f'''<meta name="description" content="{D}">
 <meta property="og:type" content="website"><meta property="og:title" content="KNUST Islamic Centre tour"><meta property="og:description" content="{D}">
-<meta property="og:image" content="preview.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://kic-tour-public.vercel.app/preview.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#17301f"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><link rel="manifest" href="manifest.webmanifest">
 <style>''',1)
 h=h.replace('</body>','''<noscript>This 3D tour needs JavaScript turned on.</noscript>
